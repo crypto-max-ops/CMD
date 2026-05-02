@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CMD & PowerShell Command Vault</title>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Syne:wght@400;600;700&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg-primary: #ffffff;
+      --bg-secondary: #f5f5f3;
+      --bg-tertiary: #eeece8;
+      --text-primary: #1a1a18;
+      --text-secondary: #6b6b67;
+      --text-tertiary: #a0a09c;
+      --border-light: rgba(0,0,0,0.12);
+      --border-mid: rgba(0,0,0,0.22);
+      --border-strong: rgba(0,0,0,0.38);
+      --radius-md: 8px;
+      --radius-lg: 12px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg-primary: #1e1e1c;
+        --bg-secondary: #2a2a28;
+        --bg-tertiary: #232321;
+        --text-primary: #f0ede8;
+        --text-secondary: #a0a09c;
+        --text-tertiary: #6b6b67;
+        --border-light: rgba(255,255,255,0.1);
+        --border-mid: rgba(255,255,255,0.18);
+        --border-strong: rgba(255,255,255,0.3);
+      }
+    }
+
+    body {
+      font-family: 'Syne', sans-serif;
+      background: var(--bg-tertiary);
+      color: var(--text-primary);
+      min-height: 100vh;
+      padding: 2rem 1rem;
+    }
+
+    #app { max-width: 980px; margin: 0 auto; }
+
+    h1 {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: 1.5rem;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .top-bar {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .shell-toggle {
+      display: flex;
+      border: 0.5px solid var(--border-light);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .shell-btn {
+      padding: 8px 16px;
+      font-family: 'Syne', sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+      background: transparent;
+      border: none;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all .15s;
+    }
+
+    .shell-btn + .shell-btn { border-left: 0.5px solid var(--border-light); }
+    .shell-btn.active { background: var(--text-primary); color: var(--bg-primary); }
+
+    .search-wrap { flex: 1; min-width: 180px; position: relative; }
+
+    .search-wrap input {
+      width: 100%;
+      padding: 9px 12px 9px 34px;
+      font-family: 'Syne', sans-serif;
+      font-size: 13px;
+      border: 0.5px solid var(--border-light);
+      border-radius: var(--radius-md);
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      outline: none;
+      transition: border-color .15s;
+    }
+
+    .search-wrap input:focus { border-color: var(--border-strong); }
+
+    .si {
+      position: absolute;
+      left: 11px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-tertiary);
+      font-size: 14px;
+      pointer-events: none;
+    }
+
+    .count { font-size: 12px; color: var(--text-tertiary); }
+
+    .add-btn {
+      padding: 9px 18px;
+      font-family: 'Syne', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      background: var(--text-primary);
+      color: var(--bg-primary);
+      border: none;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: opacity .15s;
+    }
+
+    .add-btn:hover { opacity: .82; }
+
+    .filter-bar {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 1.5rem;
+    }
+
+    .tp {
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      border: 0.5px solid var(--border-light);
+      background: var(--bg-secondary);
+      color: var(--text-secondary);
+      transition: all .15s;
+      user-select: none;
+    }
+
+    .tp:hover { border-color: var(--border-mid); }
+    .tp.active { background: var(--bg-primary); border-color: var(--border-strong); color: var(--text-primary); }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--bg-primary);
+      border: 0.5px solid var(--border-light);
+      border-radius: var(--radius-lg);
+      padding: 1rem 1.2rem;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      transition: border-color .15s;
+    }
+
+    .card:hover { border-color: var(--border-mid); }
+
+    .card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .card-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-primary);
+      line-height: 1.35;
+    }
+
+    .badges { display: flex; gap: 4px; flex-shrink: 0; flex-wrap: wrap; justify-content: flex-end; }
+
+    .badge {
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .shell-cmd { background: #E6F1FB; color: #0C447C; }
+    .shell-ps  { background: #EEEDFE; color: #3C3489; }
+
+    .tag-network { background: #E6F1FB; color: #0C447C; }
+    .tag-file    { background: #EAF3DE; color: #27500A; }
+    .tag-system  { background: #FAEEDA; color: #633806; }
+    .tag-process { background: #FBEAF0; color: #72243E; }
+    .tag-disk    { background: #FAECE7; color: #712B13; }
+    .tag-ram     { background: #E1F5EE; color: #085041; }
+    .tag-cpu     { background: #FCEBEB; color: #791F1F; }
+    .tag-misc    { background: #F1EFE8; color: #444441; }
+
+    @media (prefers-color-scheme: dark) {
+      .shell-cmd { background: #0C447C; color: #B5D4F4; }
+      .shell-ps  { background: #3C3489; color: #CECBF6; }
+      .tag-network { background: #0C447C; color: #B5D4F4; }
+      .tag-file    { background: #27500A; color: #C0DD97; }
+      .tag-system  { background: #633806; color: #FAC775; }
+      .tag-process { background: #72243E; color: #F4C0D1; }
+      .tag-disk    { background: #712B13; color: #F5C4B3; }
+      .tag-ram     { background: #085041; color: #9FE1CB; }
+      .tag-cpu     { background: #791F1F; color: #F7C1C1; }
+      .tag-misc    { background: #3a3a38; color: #D3D1C7; }
+    }
+
+    .card-note {
+      font-size: 12px;
+      color: var(--text-secondary);
+      line-height: 1.5;
+    }
+
+    .cmd-block {
+      background: var(--bg-secondary);
+      border: 0.5px solid var(--border-light);
+      border-radius: var(--radius-md);
+      padding: 8px 56px 8px 12px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      color: var(--text-primary);
+      word-break: break-all;
+      position: relative;
+      line-height: 1.55;
+    }
+
+    .copy-btn {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      padding: 3px 8px;
+      font-size: 10px;
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      background: var(--bg-primary);
+      border: 0.5px solid var(--border-light);
+      border-radius: var(--radius-md);
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all .15s;
+    }
+
+    .copy-btn:hover { color: var(--text-primary); border-color: var(--border-mid); }
+    .copy-btn.ok { color: #3B6D11; border-color: #97C459; }
+
+    .card-acts { display: flex; gap: 6px; justify-content: flex-end; }
+
+    .act {
+      padding: 3px 10px;
+      font-size: 10px;
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      background: transparent;
+      border: 0.5px solid var(--border-light);
+      border-radius: var(--radius-md);
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all .15s;
+    }
+
+    .act:hover { border-color: var(--border-mid); color: var(--text-primary); }
+    .act.del:hover { border-color: #F09595; color: #A32D2D; }
+
+    .empty {
+      grid-column: 1/-1;
+      text-align: center;
+      padding: 4rem 1rem;
+      color: var(--text-tertiary);
+      font-size: 14px;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.45);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      background: var(--bg-primary);
+      border: 0.5px solid var(--border-mid);
+      border-radius: var(--radius-lg);
+      padding: 1.75rem;
+      width: min(480px, 95vw);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow: 0 8px 40px rgba(0,0,0,0.18);
+    }
+
+    .modal h2 {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .modal label {
+      display: block;
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--text-tertiary);
+      margin-bottom: 5px;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+    }
+
+    .modal input,
+    .modal textarea,
+    .modal select {
+      width: 100%;
+      font-family: 'Syne', sans-serif;
+      font-size: 13px;
+      padding: 9px 11px;
+      border: 0.5px solid var(--border-light);
+      border-radius: var(--radius-md);
+      background: var(--bg-secondary);
+      color: var(--text-primary);
+      outline: none;
+      transition: border-color .15s;
+    }
+
+    .modal textarea {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      min-height: 80px;
+      resize: vertical;
+    }
+
+    .modal input:focus,
+    .modal textarea:focus,
+    .modal select:focus { border-color: var(--border-strong); }
+
+    .shell-row { display: flex; gap: 8px; }
+
+    .shell-radio {
+      flex: 1;
+      padding: 8px;
+      border: 0.5px solid var(--border-light);
+      border-radius: var(--radius-md);
+      font-family: 'Syne', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      text-align: center;
+      cursor: pointer;
+      color: var(--text-secondary);
+      transition: all .15s;
+      user-select: none;
+    }
+
+    .shell-radio.sel-cmd { background: #E6F1FB; color: #0C447C; border-color: #85B7EB; }
+    .shell-radio.sel-ps  { background: #EEEDFE; color: #3C3489; border-color: #AFA9EC; }
+
+    @media (prefers-color-scheme: dark) {
+      .shell-radio.sel-cmd { background: #0C447C; color: #B5D4F4; border-color: #378ADD; }
+      .shell-radio.sel-ps  { background: #3C3489; color: #CECBF6; border-color: #7F77DD; }
+    }
+
+    .modal-acts { display: flex; gap: 8px; justify-content: flex-end; margin-top: 4px; }
+
+    .btn-p {
+      padding: 9px 20px;
+      font-family: 'Syne', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      background: var(--text-primary);
+      color: var(--bg-primary);
+      border: none;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      transition: opacity .15s;
+    }
+
+    .btn-p:hover { opacity: .82; }
+
+    .btn-c {
+      padding: 9px 14px;
+      font-family: 'Syne', sans-serif;
+      font-size: 13px;
+      background: transparent;
+      border: 0.5px solid var(--border-light);
+      border-radius: var(--radius-md);
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: border-color .15s;
+    }
+
+    .btn-c:hover { border-color: var(--border-mid); }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <h1>⌨ CMD &amp; PowerShell Vault</h1>
+
+    <div class="top-bar">
+      <div class="shell-toggle">
+        <button class="shell-btn active" id="st-all" onclick="setShell('all')">All</button>
+        <button class="shell-btn" id="st-cmd" onclick="setShell('cmd')">CMD</button>
+        <button class="shell-btn" id="st-ps" onclick="setShell('ps')">PowerShell</button>
+      </div>
+      <div class="search-wrap">
+        <span class="si">⌕</span>
+        <input type="text" id="search" placeholder="Search commands..." oninput="render()" />
+      </div>
+      <span class="count" id="count"></span>
+      <button class="add-btn" onclick="openModal()">+ Add command</button>
+    </div>
+
+    <div class="filter-bar" id="filter-bar"></div>
+    <div class="grid" id="grid"></div>
+  </div>
+
+  <div class="modal-backdrop" id="modal-backdrop">
+    <div class="modal" onclick="event.stopPropagation()">
+      <h2 id="mtitle">Add command</h2>
+      <div>
+        <label>Shell type</label>
+        <div class="shell-row">
+          <div class="shell-radio sel-cmd" id="sr-cmd" onclick="selectShell('cmd')">CMD</div>
+          <div class="shell-radio" id="sr-ps" onclick="selectShell('ps')">PowerShell</div>
+        </div>
+      </div>
+      <div>
+        <label>Title</label>
+        <input type="text" id="f-title" placeholder="e.g. Check CPU usage" />
+      </div>
+      <div>
+        <label>Command</label>
+        <textarea id="f-cmd" placeholder="e.g. wmic cpu get loadpercentage"></textarea>
+      </div>
+      <div>
+        <label>Note (optional)</label>
+        <input type="text" id="f-note" placeholder="Short description..." />
+      </div>
+      <div>
+        <label>Tag</label>
+        <select id="f-tag">
+          <option value="misc">Misc</option>
+          <option value="network">Network</option>
+          <option value="file">File</option>
+          <option value="system">System</option>
+          <option value="process">Process</option>
+          <option value="disk">Disk</option>
+          <option value="ram">RAM</option>
+          <option value="cpu">CPU</option>
+        </select>
+      </div>
+      <div class="modal-acts">
+        <button class="btn-c" onclick="closeModal()">Cancel</button>
+        <button class="btn-p" onclick="saveCard()">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SK = 'cmd_vault_v2';
+    let editing = null, activeTag = 'all', activeShell = 'all', formShell = 'cmd';
+    const TAGS = ['all','network','file','system','process','disk','ram','cpu','misc'];
+
+    const defaults = [
+      {id:1, shell:'cmd', title:'Show listening ports',      cmd:'netstat -ano | findstr LISTENING',                                          note:'Active ports with PIDs',        tag:'network'},
+      {id:2, shell:'cmd', title:'List processes',            cmd:'tasklist',                                                                   note:'All running processes',         tag:'process'},
+      {id:3, shell:'cmd', title:'Disk space',                cmd:'wmic logicaldisk get size,freespace,caption',                                note:'Free vs used per drive',        tag:'disk'},
+      {id:4, shell:'cmd', title:'CPU load',                  cmd:'wmic cpu get loadpercentage',                                                note:'Current CPU usage %',           tag:'cpu'},
+      {id:5, shell:'cmd', title:'RAM info',                  cmd:'wmic OS get FreePhysicalMemory,TotalVisibleMemorySize',                      note:'Total and free RAM in KB',      tag:'ram'},
+      {id:6, shell:'cmd', title:'Find large files',          cmd:'forfiles /S /M *.* /C "cmd /c if @fsize GEQ 1048576 echo @path"',           note:'Files larger than 1 MB',        tag:'file'},
+      {id:7, shell:'cmd', title:'Flush DNS cache',           cmd:'ipconfig /flushdns',                                                         note:'Clear DNS resolver cache',      tag:'network'},
+      {id:8, shell:'ps',  title:'CPU usage',                 cmd:'Get-WmiObject Win32_Processor | Select-Object LoadPercentage',              note:'CPU % via PowerShell',          tag:'cpu'},
+      {id:9, shell:'ps',  title:'RAM usage',                 cmd:'Get-WmiObject Win32_OperatingSystem | Select-Object FreePhysicalMemory,TotalVisibleMemorySize', note:'RAM in KB', tag:'ram'},
+      {id:10,shell:'ps',  title:'Disk info',                 cmd:'Get-PSDrive -PSProvider FileSystem | Select-Object Name,Used,Free',         note:'Disk usage per drive',          tag:'disk'},
+      {id:11,shell:'ps',  title:'Running services',          cmd:'Get-Service | Where-Object {$_.Status -eq "Running"}',                      note:'All active services',           tag:'system'},
+      {id:12,shell:'ps',  title:'Active network connections',cmd:'Get-NetTCPConnection | Where-Object {$_.State -eq "Established"}',          note:'Established TCP connections',   tag:'network'},
+    ];
+
+    function loadCards() {
+      try {
+        const raw = localStorage.getItem(SK);
+        return raw ? JSON.parse(raw) : defaults;
+      } catch { return defaults; }
+    }
+
+    function saveCards(c) {
+      localStorage.setItem(SK, JSON.stringify(c));
+    }
+
+    let cards = loadCards();
+
+    function esc(s) {
+      return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
+    function render() {
+      const q = document.getElementById('search').value.toLowerCase();
+      const f = cards.filter(c => {
+        const mt = activeTag === 'all' || c.tag === activeTag;
+        const ms = activeShell === 'all' || c.shell === activeShell;
+        const mq = !q || c.title.toLowerCase().includes(q) || c.cmd.toLowerCase().includes(q) || (c.note||'').toLowerCase().includes(q);
+        return mt && ms && mq;
+      });
+
+      document.getElementById('count').textContent = `${f.length} command${f.length !== 1 ? 's' : ''}`;
+
+      document.getElementById('filter-bar').innerHTML = TAGS.map(t =>
+        `<span class="tp${activeTag===t?' active':''}" onclick="setTag('${t}')">${t==='all'?'All':t.charAt(0).toUpperCase()+t.slice(1)}</span>`
+      ).join('');
+
+      ['all','cmd','ps'].forEach(s => {
+        const el = document.getElementById('st-' + s);
+        if (el) el.className = 'shell-btn' + (activeShell === s ? ' active' : '');
+      });
+
+      const grid = document.getElementById('grid');
+      if (!f.length) {
+        grid.innerHTML = `<div class="empty">No commands found. Add one above!</div>`;
+        return;
+      }
+
+      grid.innerHTML = f.map(c => `
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title">${esc(c.title)}</div>
+            <div class="badges">
+              <span class="badge shell-${c.shell}">${c.shell === 'ps' ? 'PS' : 'CMD'}</span>
+              <span class="badge tag-${c.tag}">${c.tag.toUpperCase()}</span>
+            </div>
+          </div>
+          ${c.note ? `<div class="card-note">${esc(c.note)}</div>` : ''}
+          <div class="cmd-block">${esc(c.cmd)}<button class="copy-btn" onclick="copyCmd(this,'${c.id}')">copy</button></div>
+          <div class="card-acts">
+            <button class="act" onclick="editCard('${c.id}')">edit</button>
+            <button class="act del" onclick="deleteCard('${c.id}')">delete</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function setTag(t) { activeTag = t; render(); }
+    function setShell(s) { activeShell = s; render(); }
+
+    function selectShell(s) {
+      formShell = s;
+      document.getElementById('sr-cmd').className = 'shell-radio' + (s === 'cmd' ? ' sel-cmd' : '');
+      document.getElementById('sr-ps').className  = 'shell-radio' + (s === 'ps'  ? ' sel-ps'  : '');
+    }
+
+    function copyCmd(btn, id) {
+      const c = cards.find(x => String(x.id) === String(id));
+      if (!c) return;
+      navigator.clipboard.writeText(c.cmd).then(() => {
+        btn.textContent = 'done!'; btn.classList.add('ok');
+        setTimeout(() => { btn.textContent = 'copy'; btn.classList.remove('ok'); }, 1500);
+      }).catch(() => { btn.textContent = 'done!'; setTimeout(() => btn.textContent = 'copy', 1500); });
+    }
+
+    function openModal(id) {
+      editing = id || null;
+      const c = id ? cards.find(x => String(x.id) === String(id)) : null;
+      document.getElementById('mtitle').textContent = c ? 'Edit command' : 'Add command';
+      document.getElementById('f-title').value = c ? c.title : '';
+      document.getElementById('f-cmd').value   = c ? c.cmd   : '';
+      document.getElementById('f-note').value  = c ? (c.note || '') : '';
+      document.getElementById('f-tag').value   = c ? c.tag   : 'misc';
+      selectShell(c ? c.shell : 'cmd');
+      document.getElementById('modal-backdrop').classList.add('open');
+      setTimeout(() => document.getElementById('f-title').focus(), 50);
+    }
+
+    function closeModal() {
+      document.getElementById('modal-backdrop').classList.remove('open');
+      editing = null;
+    }
+
+    function saveCard() {
+      const title = document.getElementById('f-title').value.trim();
+      const cmd   = document.getElementById('f-cmd').value.trim();
+      const note  = document.getElementById('f-note').value.trim();
+      const tag   = document.getElementById('f-tag').value;
+      if (!title || !cmd) { alert('Title and command are required.'); return; }
+
+      if (editing) {
+        const i = cards.findIndex(x => String(x.id) === String(editing));
+        if (i !== -1) cards[i] = { ...cards[i], title, cmd, note, tag, shell: formShell };
+      } else {
+        cards.unshift({ id: Date.now(), shell: formShell, title, cmd, note, tag });
+      }
+      saveCards(cards);
+      closeModal();
+      render();
+    }
+
+    function editCard(id)   { openModal(id); }
+
+    function deleteCard(id) {
+      if (!confirm('Delete this command?')) return;
+      cards = cards.filter(x => String(x.id) !== String(id));
+      saveCards(cards);
+      render();
+    }
+
+    document.getElementById('modal-backdrop').addEventListener('click', function(e) {
+      if (e.target === this) closeModal();
+    });
+
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+    render();
+  </script>
+</body>
+</html>
